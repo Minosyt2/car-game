@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Car Coin World 2.0</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+body {
+  margin: 0;
+  font-family: Arial;
+  background: #111;
+  color: white;
+  text-align: center;
+}
+
+button {
+  padding: 12px 20px;
+  font-size: 16px;
+  margin: 5px;
+}
+
+canvas {
+  background: #2e8b57;
+  display: block;
+  margin: auto;
+  border: 3px solid black;
+}
+
+#menu, #shop {
+  display: none;
+}
+
+#mobileControls button {
+  width: 60px;
+  height: 60px;
+  font-size: 20px;
+}
+</style>
+</head>
+<body>
+
+<!-- МЕНЮ -->
+<div id="menu">
+  <h1>🚗 Car Coin World 2.0</h1>
+  <button onclick="startGame()">▶ Играть</button><br>
+  <button onclick="openShop()">🛒 Магазин</button><br>
+  <button onclick="resetSave()">🗑 Сброс</button>
+</div>
+
+<!-- МАГАЗИН -->
+<div id="shop">
+  <h2>🛒 Магазин</h2>
+  <p>Монеты: <span id="coinsText">0</span></p>
+
+  <h3>🚗 Машины</h3>
+  <button onclick="buyCar('normal', 0)">Обычная (бесплатно)</button><br>
+  <button onclick="buyCar('sport', 20)">Спорт (20)</button>
+
+  <h3>🛞 Улучшения</h3>
+  <button onclick="buySpoiler()">Спойлер (10)</button><br>
+  <button onclick="buyWheels()">Колёса (8)</button><br>
+  <button onclick="buySpeed()">Скорость (5)</button><br>
+
+  <br>
+  <button onclick="backToMenu()">⬅ Назад</button>
+</div>
+
+<canvas id="game" width="1000" height="700"></canvas>
+
+<!-- МОБИЛЬНОЕ УПРАВЛЕНИЕ -->
+<div id="mobileControls">
+  <div>
+    <button ontouchstart="move('up')">⬆</button>
+  </div>
+  <div>
+    <button ontouchstart="move('left')">⬅</button>
+    <button ontouchstart="move('down')">⬇</button>
+    <button ontouchstart="move('right')">➡</button>
+  </div>
+</div>
+
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+let coins = 0;
+let speed = 3;
+let carType = "normal";
+let spoiler = false;
+let wheels = "black";
+
+const car = { x: 500, y: 350, size: 30 };
+let coin = randomCoin();
+
+loadGame();
+document.getElementById("menu").style.display = "block";
+
+function startGame() {
+  document.getElementById("menu").style.display = "none";
+  canvas.style.display = "block";
+  gameLoop();
+}
+
+function openShop() {
+  document.getElementById("menu").style.display = "none";
+  document.getElementById("shop").style.display = "block";
+  document.getElementById("coinsText").innerText = coins;
+}
+
+function backToMenu() {
+  document.getElementById("shop").style.display = "none";
+  document.getElementById("menu").style.display = "block";
+}
+
+function buyCar(type, price) {
+  if (coins >= price) {
+    coins -= price;
+    carType = type;
+    saveGame();
+  }
+}
+
+function buySpoiler() {
+  if (coins >= 10) {
+    coins -= 10;
+    spoiler = true;
+    saveGame();
+  }
+}
+
+function buyWheels() {
+  if (coins >= 8) {
+    coins -= 8;
+    wheels = "silver";
+    saveGame();
+  }
+}
+
+function buySpeed() {
+  if (coins >= 5) {
+    coins -= 5;
+    speed++;
+    saveGame();
+  }
+}
+
+function randomCoin() {
+  return {
+    x: Math.random() * 2000,
+    y: Math.random() * 2000
+  };
+}
+
+// движение
+document.addEventListener("keydown", e => {
+  if (e.key === "w") car.y -= speed;
+  if (e.key === "s") car.y += speed;
+  if (e.key === "a") car.x -= speed;
+  if (e.key === "d") car.x += speed;
+});
+
+function move(dir) {
+  if (dir === "up") car.y -= speed;
+  if (dir === "down") car.y += speed;
+  if (dir === "left") car.x -= speed;
+  if (dir === "right") car.x += speed;
+}
+
+// СОХРАНЕНИЕ
+function saveGame() {
+  localStorage.setItem("carGame", JSON.stringify({
+    coins, speed, carType, spoiler, wheels
+  }));
+}
+
+function loadGame() {
+  const save = JSON.parse(localStorage.getItem("carGame"));
+  if (save) {
+    coins = save.coins;
+    speed = save.speed;
+    carType = save.carType;
+    spoiler = save.spoiler;
+    wheels = save.wheels;
+  }
+}
+
+function resetSave() {
+  localStorage.clear();
+  location.reload();
+}
+
+// ИГРОВОЙ ЦИКЛ
+function gameLoop() {
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+
+  // камера
+  ctx.save();
+  ctx.translate(canvas.width/2 - car.x, canvas.height/2 - car.y);
+
+  // монета
+  ctx.fillStyle = "gold";
+  ctx.beginPath();
+  ctx.arc(coin.x, coin.y, 10, 0, Math.PI*2);
+  ctx.fill();
+
+  // сбор
+  if (Math.abs(car.x - coin.x) < 20 && Math.abs(car.y - coin.y) < 20) {
+    coins++;
+    coin = randomCoin();
+    saveGame();
+  }
+
+  // машина
+  ctx.fillStyle = carType === "sport" ? "blue" : "red";
+  ctx.fillRect(car.x, car.y, car.size, car.size);
+
+  // колёса
+  ctx.fillStyle = wheels;
+  ctx.fillRect(car.x-5, car.y, 5, 10);
+  ctx.fillRect(car.x+car.size, car.y, 5, 10);
+
+  // спойлер
+  if (spoiler) {
+    ctx.fillStyle = "black";
+    ctx.fillRect(car.x, car.y-5, car.size, 5);
+  }
+
+  ctx.restore();
+
+  // HUD
+  ctx.fillStyle = "white";
+  ctx.fillText("Монеты: " + coins, 10, 20);
+
+  requestAnimationFrame(gameLoop);
+}
+</script>
+
+</body>
+</html>
